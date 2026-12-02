@@ -1,0 +1,67 @@
+
+classDiagram
+    direction TB
+
+    class Program {
+        +Main()
+        -ShowMenu()
+        -AddTransaction()
+        -DeleteTransaction()
+        -ShowReports()
+    }
+
+    class Transaction {
+        +Guid Id
+        +DateTimeOffset Timestamp
+        +TransactionType Type
+        +string Description
+        +decimal Amount
+    }
+
+    class TransactionType {
+        <<enumeration>>
+        Income
+        Expense
+    }
+
+    class TransactionAddedEventArgs {
+        +Transaction Transaction
+        +TransactionAddedEventArgs(Transaction)
+    }
+
+    class StorageService {
+        -string _dataDirectory
+        -JsonSerializerOptions _jsonOptions
+        +StorageService(string dataDirectory)
+        +SaveTransaction(Transaction) void
+        +LoadTransactions(DateOnly, DateOnly) List~Transaction~
+        +DeleteTransaction(Guid) bool
+    }
+
+    class TransactionService {
+        -StorageService _storageService
+        +event TransactionAdded
+        +TransactionService(StorageService)
+        +AddTransaction(TransactionType, string, decimal) Transaction
+        +DeleteTransaction(Guid) bool
+        +GetTransactions(DateOnly, DateOnly) List~Transaction~
+    }
+
+    class LoggerService {
+        -string _logFilePath
+        +LoggerService(TransactionService)
+        -OnTransactionAdded(object, TransactionAddedEventArgs) void
+    }
+
+    Program ..> TransactionService : uses
+    Program ..> StorageService : creates
+    Program ..> LoggerService : creates
+
+    TransactionService --> StorageService : uses
+    TransactionService ..> TransactionAddedEventArgs : raises event
+    LoggerService --> TransactionService : subscribes to event
+    TransactionAddedEventArgs --> Transaction : contains
+    Transaction --> TransactionType : has type
+
+
+
