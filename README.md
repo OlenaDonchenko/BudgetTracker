@@ -238,6 +238,7 @@ The project follows a service-based structure:
 ### Application Workflow
 
 ```mermaid
+
 flowchart TD
     A([Start]) --> B[Initialize folders]
     B --> C[Create Services]
@@ -248,10 +249,13 @@ flowchart TD
     E -->|2| G[Delete Transaction]
     E -->|3| H[View Reports]
     E -->|4| I([Exit])
+    E -->|Invalid choice| J[Display Error Message]
 
     F --> D
     G --> D
     H --> D
+    J --> D
+
 ```
 
 ## Author

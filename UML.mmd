@@ -3,11 +3,7 @@ classDiagram
     direction TB
 
     class Program {
-        +Main()
-        -ShowMenu()
-        -AddTransaction()
-        -DeleteTransaction()
-        -ShowReports()
+        <<entry point>>
     }
 
     class Transaction {
@@ -62,6 +58,3 @@ classDiagram
     LoggerService --> TransactionService : subscribes to event
     TransactionAddedEventArgs --> Transaction : contains
     Transaction --> TransactionType : has type
-
-
-
