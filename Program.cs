@@ -40,7 +40,7 @@ while (running)
                 if (!Enum.TryParse<TransactionType>(
                     typeInput,
                     true,
-                    out TransactionType type))
+                    out TransactionType type) || !Enum.IsDefined(typeof(TransactionType), type))
                 {
                     Console.WriteLine("Invalid transaction type.");
                     break;

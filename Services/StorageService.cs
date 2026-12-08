@@ -20,15 +20,30 @@ public class StorageService
         Directory.CreateDirectory(_dataDirectory);
     }
 
+
     public void SaveTransaction(Transaction transaction)
     {
         string fileName = transaction.Timestamp.ToString("yyyy-MM-dd") + ".json";
-
         string filePath = Path.Combine(_dataDirectory, fileName);
 
-        List<Transaction> transactions = File.Exists(filePath)
-            ? JsonSerializer.Deserialize<List<Transaction>>(File.ReadAllText(filePath), _jsonOptions) ?? new List<Transaction>()
-            : new List<Transaction>();
+        List<Transaction> transactions;
+
+        try
+        {
+            transactions = File.Exists(filePath)
+                ? JsonSerializer.Deserialize<List<Transaction>>(
+                    File.ReadAllText(filePath),
+                    _jsonOptions
+                  ) ?? new List<Transaction>()
+                : new List<Transaction>();
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException(
+                $"Invalid JSON in file: {Path.GetFileName(filePath)}",
+                ex
+            );
+        }
 
         transactions.Add(transaction);
 
@@ -37,36 +52,47 @@ public class StorageService
         File.WriteAllText(filePath, json);
     }
 
+
+
+
     public List<Transaction> LoadTransactions(DateOnly from, DateOnly to)
     {
-        List<Transaction> transactions = new();
-
-        foreach (string file in Directory.GetFiles(_dataDirectory, "*.json"))
-        {
-            string fileName = Path.GetFileNameWithoutExtension(file);
-
-            if (DateOnly.TryParseExact(
-                fileName,
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out DateOnly date))
+        return Directory.GetFiles(_dataDirectory, "*.json")
+            .Where(file =>
             {
-                if (date >= from && date <= to)
+                string fileName = Path.GetFileNameWithoutExtension(file);
+
+                return DateOnly.TryParseExact(
+                    fileName,
+                    "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out DateOnly date)
+                    && date >= from
+                    && date <= to;
+            })
+            .SelectMany(file =>
+            {
+                try
                 {
-                    string json = File.ReadAllText(file);
-
-                    List<Transaction> dailyTransactions =
-                        JsonSerializer.Deserialize<List<Transaction>>(json, _jsonOptions)
-                        ?? new List<Transaction>();
-
-                    transactions.AddRange(dailyTransactions);
+                    return JsonSerializer.Deserialize<List<Transaction>>(
+                        File.ReadAllText(file),
+                        _jsonOptions
+                    ) ?? new List<Transaction>();
                 }
-            }
-        }
-
-        return transactions;
+                catch (JsonException ex)
+                {
+                    throw new InvalidDataException(
+                        $"Invalid JSON in file: {Path.GetFileName(file)}",
+                        ex
+                    );
+                }
+            })
+            .ToList();
     }
+
+
+
 
     public bool DeleteTransaction(Guid id)
     {
@@ -74,15 +100,28 @@ public class StorageService
         {
             string json = File.ReadAllText(file);
 
-            List<Transaction> transactions =
-                JsonSerializer.Deserialize<List<Transaction>>(json, _jsonOptions)
-                ?? new List<Transaction>();
+            List<Transaction> transactions;
+
+            try
+            {
+                transactions =
+                    JsonSerializer.Deserialize<List<Transaction>>(json, _jsonOptions)
+                    ?? new List<Transaction>();
+            }
+            catch (JsonException ex)
+            {
+                throw new InvalidDataException(
+                    $"Invalid JSON in file: {Path.GetFileName(file)}",
+                    ex
+                );
+            }
 
             int removedCount = transactions.RemoveAll(t => t.Id == id);
 
             if (removedCount > 0)
             {
-                string updatedJson = JsonSerializer.Serialize(transactions, _jsonOptions);
+                string updatedJson =
+                    JsonSerializer.Serialize(transactions, _jsonOptions);
 
                 File.WriteAllText(file, updatedJson);
 
